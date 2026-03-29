@@ -1,0 +1,4 @@
+flask>=2.3.0
+edge-tts>=6.1.0
+openai-whisper>=20231117
+gunicorn>=21.0.0
