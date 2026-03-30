@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>教师自主抢课系统</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <style>
         :root {
             --primary: #2563eb;
@@ -230,6 +231,21 @@
         .btn-primary:hover { background: var(--primary-dark); }
         .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: #f0f7ff;
+        }
+
         .btn-success { background: var(--success); color: white; }
         .btn-success:hover { background: #059669; }
 
@@ -448,6 +464,7 @@
                 <button class="tab active" onclick="switchTab('grab')">🎯 抢课</button>
                 <button class="tab" onclick="switchTab('my')">📋 我的课表</button>
                 <button class="tab" onclick="switchTab('rules')">📜 抢课规则</button>
+                <button class="tab" onclick="switchTab('data')">📂 数据管理</button>
             </div>
 
             <div class="tab-content active" id="grab">
@@ -564,6 +581,101 @@
                         <span class="rule-text">抢课成功后，系统生成最终课表，教师可导出保存。</span>
                     </li>
                 </ul>
+            </div>
+
+            <div class="tab-content" id="data">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                    <div class="card" style="margin: 0;">
+                        <div class="card-header">
+                            <span class="card-title">👨‍🏫 教师库</span>
+                            <span class="status-tag status-success" id="teacherStatus">未上传</span>
+                        </div>
+                        <div class="upload-area" onclick="document.getElementById('teacherFile').click()" id="teacherUploadArea">
+                            <div style="font-size: 2rem;">📤</div>
+                            <p>点击上传教师数据</p>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">支持 Excel (.xlsx) 或 CSV 格式</p>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">必填字段：姓名、科目、年级</p>
+                        </div>
+                        <input type="file" id="teacherFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="uploadTeacherData(event)">
+                        <div id="teacherPreview" style="margin-top: 1rem; display: none;">
+                            <p style="font-size: 0.9rem; color: var(--success);">✅ 上传成功！</p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted);" id="teacherCount"></p>
+                            <button class="btn btn-outline" style="margin-top: 0.5rem; padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="downloadTemplate('teacher')">📥 下载模板</button>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin: 0;">
+                        <div class="card-header">
+                            <span class="card-title">👨‍🎓 学生/班级库</span>
+                            <span class="status-tag status-success" id="classStatus">未上传</span>
+                        </div>
+                        <div class="upload-area" onclick="document.getElementById('classFile').click()" id="classUploadArea">
+                            <div style="font-size: 2rem;">📤</div>
+                            <p>点击上传班级数据</p>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">支持 Excel (.xlsx) 或 CSV 格式</p>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">必填字段：班级名称、年级</p>
+                        </div>
+                        <input type="file" id="classFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="uploadClassData(event)">
+                        <div id="classPreview" style="margin-top: 1rem; display: none;">
+                            <p style="font-size: 0.9rem; color: var(--success);">✅ 上传成功！</p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted);" id="classCount"></p>
+                            <button class="btn btn-outline" style="margin-top: 0.5rem; padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="downloadTemplate('class')">📥 下载模板</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <span class="card-title">📊 数据预览</span>
+                        <button class="btn btn-outline" onclick="clearData()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🗑️ 清空数据</button>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem;">教师列表 (<span id="previewTeacherCount">0</span>人)</h4>
+                            <div style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
+                                <table style="font-size: 0.8rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>姓名</th>
+                                            <th>科目</th>
+                                            <th>年级</th>
+                                            <th>Token</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="teacherTableBody">
+                                        <tr><td colspan="4" style="color: var(--text-muted);">暂无数据</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem;">班级列表 (<span id="previewClassCount">0</span>个)</h4>
+                            <div style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
+                                <table style="font-size: 0.8rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>班级</th>
+                                            <th>年级</th>
+                                            <th>学生数</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="classTableBody">
+                                        <tr><td colspan="3" style="color: var(--text-muted);">暂无数据</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="notice" style="margin-top: 1.5rem;">
+                    <div class="notice-title">💡 数据格式说明</div>
+                    <div class="notice-content">
+                        <strong>教师库格式：</strong> 姓名、科目、年级、初始Token(可选，默认100)<br>
+                        <strong>班级库格式：</strong> 班级名称、年级、学生人数<br>
+                        <span style="color: var(--danger);">注意：上传数据后，请刷新页面重新选择教师登录</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -844,6 +956,168 @@
 
         function exportTimetable() {
             alert('课表导出功能开发中...');
+        }
+
+        let teacherDataList = [];
+        let classDataList = [];
+
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim());
+                const row = {};
+                headers.forEach((h, idx) => row[h] = values[idx]);
+                data.push(row);
+            }
+            return data;
+        }
+
+        function uploadTeacherData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                teacherDataList = XLSX.utils.sheet_to_json(firstSheet);
+
+                if (teacherDataList.length === 0) {
+                    alert('教师数据为空！');
+                    return;
+                }
+
+                document.getElementById('teacherStatus').textContent = '已上传';
+                document.getElementById('teacherStatus').className = 'status-tag status-success';
+                document.getElementById('teacherUploadArea').style.display = 'none';
+                document.getElementById('teacherPreview').style.display = 'block';
+                document.getElementById('teacherCount').textContent = `共 ${teacherDataList.length} 位教师`;
+                updateTeacherSelect();
+                renderTeacherPreview();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function uploadClassData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                classDataList = XLSX.utils.sheet_to_json(firstSheet);
+
+                if (classDataList.length === 0) {
+                    alert('班级数据为空！');
+                    return;
+                }
+
+                document.getElementById('classStatus').textContent = '已上传';
+                document.getElementById('classStatus').className = 'status-tag status-success';
+                document.getElementById('classUploadArea').style.display = 'none';
+                document.getElementById('classPreview').style.display = 'block';
+                document.getElementById('classCount').textContent = `共 ${classDataList.length} 个班级`;
+                renderClassPreview();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function updateTeacherSelect() {
+            const list = document.getElementById('teacherList');
+            if (teacherDataList.length > 0) {
+                list.innerHTML = teacherDataList.slice(0, 8).map(t => `
+                    <div class="grade-btn" onclick="selectTeacherFromData('${t['姓名']}', '${t['科目']}', '${t['年级']}', ${t['Token'] || 100})">
+                        <div class="grade-name">${t['姓名']}</div>
+                        <div class="grade-count">${t['科目']} · ${t['年级']}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function selectTeacherFromData(name, subject, grade, token) {
+            teacherData = { name, subject, grade, assignedHours: 12 };
+            currentToken = token;
+            document.getElementById('teacherName').textContent = name;
+            document.getElementById('subject').textContent = subject;
+            document.getElementById('grade').textContent = grade;
+            document.getElementById('currentToken').textContent = token;
+            closeModal('teacherModal');
+        }
+
+        function renderTeacherPreview() {
+            const tbody = document.getElementById('teacherTableBody');
+            document.getElementById('previewTeacherCount').textContent = teacherDataList.length;
+            if (teacherDataList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="color: var(--text-muted);">暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = teacherDataList.slice(0, 50).map(t => `
+                <tr>
+                    <td>${t['姓名'] || '-'}</td>
+                    <td>${t['科目'] || '-'}</td>
+                    <td>${t['年级'] || '-'}</td>
+                    <td>${t['Token'] || 100}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderClassPreview() {
+            const tbody = document.getElementById('classTableBody');
+            document.getElementById('previewClassCount').textContent = classDataList.length;
+            if (classDataList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="color: var(--text-muted);">暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = classDataList.slice(0, 50).map(c => `
+                <tr>
+                    <td>${c['班级名称'] || '-'}</td>
+                    <td>${c['年级'] || '-'}</td>
+                    <td>${c['学生人数'] || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearData() {
+            if (!confirm('确定清空所有数据？')) return;
+            teacherDataList = [];
+            classDataList = [];
+            document.getElementById('teacherStatus').textContent = '未上传';
+            document.getElementById('teacherStatus').className = 'status-tag status-success';
+            document.getElementById('classStatus').textContent = '未上传';
+            document.getElementById('classStatus').className = 'status-tag status-success';
+            document.getElementById('teacherUploadArea').style.display = 'block';
+            document.getElementById('classUploadArea').style.display = 'block';
+            document.getElementById('teacherPreview').style.display = 'none';
+            document.getElementById('classPreview').style.display = 'none';
+            document.getElementById('teacherFile').value = '';
+            document.getElementById('classFile').value = '';
+            renderTeacherPreview();
+            renderClassPreview();
+        }
+
+        function downloadTemplate(type) {
+            if (type === 'teacher') {
+                const csv = '姓名,科目,年级,Token\n张老师,数学,高一,100\n李老师,语文,高二,100\n王老师,英语,高一,100';
+                downloadFile(csv, '教师库模板.csv', 'text/csv');
+            } else {
+                const csv = '班级名称,年级,学生人数\n高一1班,高一,50\n高一2班,高一,50\n高二1班,高二,50';
+                downloadFile(csv, '班级库模板.csv', 'text/csv');
+            }
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], {type: type});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
         }
 
         initTimetable();
