@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多智能体协同英语教学系统</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --primary: #2563eb;
+            --secondary: #7c3aed;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+        .header p { opacity: 0.9; font-size: 0.95rem; }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .dictation-icon { background: #dbeafe; color: #2563eb; }
+        .speaking-icon { background: #dcfce7; color: #16a34a; }
+        .reading-icon { background: #fef3c7; color: #d97706; }
+        .writing-icon { background: #f3e8ff; color: #9333ea; }
+        
+        .card h3 { font-size: 1.1rem; }
+        
+        .form-group { margin-bottom: 1rem; }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 0.625rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        textarea { min-height: 100px; resize: vertical; }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover { background: #1d4ed8; }
+        
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        
+        .btn-secondary:hover { background: var(--border); }
+        
+        .btn-block { width: 100%; }
+        
+        .result-box {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            display: none;
+        }
+        
+        .result-box.show { display: block; }
+        
+        .score {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        
+        .score-a { background: #dcfce7; color: #16a34a; }
+        .score-b { background: #dbeafe; color: #2563eb; }
+        .score-c { background: #fef3c7; color: #d97706; }
+        .score-d { background: #fee2e2; color: #dc2626; }
+        
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 0.5rem 1rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .tab.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .audio-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+        
+        .audio-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .audio-card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .upload-icon { background: #e0e7ff; color: #4f46e5; }
+        .tts-icon { background: #dcfce7; color: #16a34a; }
+        .broadcast-icon { background: #fef3c7; color: #d97706; }
+        .clone-icon { background: #fce7f3; color: #db2777; }
+        
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--primary);
+            background: #dbeafe;
+        }
+        
+        .voice-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .voice-option {
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+        
+        .voice-option:hover {
+            border-color: var(--primary);
+        }
+        
+        .voice-option.selected {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+        
+        .audio-player {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 12px;
+            padding: 1.5rem;
+            color: white;
+            margin-top: 1rem;
+        }
+        
+        .waveform {
+            height: 60px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+        
+        .wave-bar {
+            width: 4px;
+            background: #10b981;
+            border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        
+        @keyframes wave {
+            0%, 100% { height: 10px; }
+            50% { height: 40px; }
+        }
+        
+        .progress-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.2);
+            -webkit-appearance: none;
+            margin: 1rem 0;
+        }
+        
+        .progress-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+        }
+        
+        .broadcast-type-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .broadcast-type {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .broadcast-type.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .audio-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .audio-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .audio-item:last-child {
+            border-bottom: none;
+        }
+        
+        .audio-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-play {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-play:hover {
+            background: #059669;
+        }
+        
+        .btn-delete {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        
+        .btn-delete:hover {
+            background: #fecaca;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        
+        .status-processing {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .status-success {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        
+        .status-error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        
+        .params-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+        
+        .feedback-list {
+            list-style: none;
+            margin-top: 0.75rem;
+        }
+        
+        .feedback-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+        
+        .feedback-list li:last-child { border-bottom: none; }
+        
+        .student-info {
+            background: var(--card);
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--border);
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .badge-experiment { background: #dbeafe; color: #1d4ed8; }
+        .badge-control { background: #f3f4f6; color: #6b7280; }
+        
+        .actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>多智能体协同英语教学系统</h1>
+        <p>基于四种AI技术的英语听说读写综合训练平台 | 二中实验研究</p>
+        <div style="margin-top: 1rem;">
+            <a href="/radio" target="_blank" class="btn btn-secondary" style="text-decoration: none; background: linear-gradient(135deg, #8b5cf6, #f472b6); color: white; border: none;">
+                🎵 打开 Radio.AI 语音电台
+            </a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="student-info" id="studentInfo" style="display: none;">
+            <div>
+                <span id="studentName"></span>
+                <span class="badge" id="studentGroup"></span>
+            </div>
+            <button class="btn btn-secondary" onclick="endSession()">结束学习</button>
+        </div>
+        
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <label style="margin: 0;">学生管理 / Student Management</label>
+                <button class="btn btn-secondary" onclick="importStudents()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                    📥 导入学生名单
+                </button>
+            </div>
+            <div id="importResult" style="display: none; background: #f0fdf4; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem;"></div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;">
+                <input type="text" id="studentId" placeholder="学号">
+                <input type="text" id="studentNameInput" placeholder="姓名">
+                <select id="studentGroupSelect">
+                    <option value="">选择组别</option>
+                    <option value="experiment">实验组</option>
+                    <option value="control">对照组</option>
+                </select>
+                <input type="text" id="classId" placeholder="班级">
+            </div>
+            <button class="btn btn-primary btn-block" style="margin-top: 0.75rem;" onclick="registerAndStart()">
+                注册并开始学习
+            </button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dictation')">📝 听写训练</button>
+            <button class="tab" onclick="switchTab('speaking')">🗣️ 口语对话</button>
+            <button class="tab" onclick="switchTab('reading')">📺 阅读视听</button>
+            <button class="tab" onclick="switchTab('writing')">✍️ 写作辅导</button>
+            <button class="tab" onclick="switchTab('audio')">🎙️ 语音制作</button>
+            <button class="tab" onclick="switchTab('test')">📊 测试管理</button>
+        </div>
+        
+        <div class="tab-content active" id="dictation">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon dictation-icon">📝</div>
+                        <h3>听写练习</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>参考文本</label>
+                        <textarea id="dictationRef" placeholder="输入听写参考文本...">The quick brown fox jumps over the lazy dog.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>识别文本（学生输入）
+                            <button type="button" onclick="startVoiceInput('dictationInput', 'dictMicStatus')" style="margin-left: 10px; padding: 5px 10px; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer;">🎤 语音输入</button>
+                            <span id="dictMicStatus" style="margin-left: 10px; font-size: 0.85rem; color: #666;"></span>
+                        </label>
+                        <textarea id="dictationInput" placeholder="学生输入的听写内容，或点击语音按钮说话..."></textarea>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="processDictation()">提交评估</button>
+                    <div class="result-box" id="dictationResult"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="speaking">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon speaking-icon">🗣️</div>
+                        <h3>情景对话</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>选择场景</label>
+                        <select id="scenarioSelect" onchange="loadScenario()">
+                            <option value="">请选择场景...</option>
+                        </select>
+                    </div>
+                    <div id="scenarioInfo" style="display: none;">
+                        <p id="scenarioDesc" style="margin-bottom: 1rem; color: var(--text-light); font-size: 0.9rem;"></p>
+                        <div class="form-group">
+                            <label>口语输入 
+                                <button type="button" onclick="startVoiceInput('speakingInput', 'micStatus')" style="margin-left: 10px; padding: 5px 10px; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer;">🎤 语音输入</button>
+                                <span id="micStatus" style="margin-left: 10px; font-size: 0.85rem; color: #666;"></span>
+                            </label>
+                            <textarea id="speakingInput" placeholder="输入你的口语内容，或点击语音按钮说话..."></textarea>
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="processSpeaking()">评估发音</button>
+                        <div class="result-box" id="speakingResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="reading">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon reading-icon">📺</div>
+                        <h3>视听复述</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>选择视频（CEFR B2级别）</label>
+                        <select id="videoSelect" onchange="loadVideo()">
+                            <option value="">请选择视频...</option>
+                        </select>
+                    </div>
+                    <div id="videoInfo" style="display: none;">
+                        <div style="background: #f1f5f9; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                            <h4 id="videoTitle" style="margin-bottom: 0.5rem;"></h4>
+                            <p id="videoDesc" style="color: var(--text-light); font-size: 0.9rem; margin-bottom: 1rem;"></p>
+                            <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 2rem; border-radius: 8px; margin-bottom: 1rem; text-align: center;">
+                                <div style="font-size: 4rem; margin-bottom: 1rem;">🎬</div>
+                                <p style="color: #94a3b8; margin-bottom: 0.5rem;">英语视听短片</p>
+                                <p style="color: #64748b; font-size: 0.85rem;">(点击下方字幕开始学习)</p>
+                            </div>
+                            <div style="background: #fff; padding: 1.25rem; border-radius: 8px; border-left: 4px solid var(--primary);">
+                                <p style="color: var(--primary); font-weight: 600; margin-bottom: 0.5rem;">📄 Transcript / 字幕</p>
+                                <p style="color: #334155; font-size: 0.95rem; line-height: 1.8; text-align: justify;" id="videoTranscript"></p>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>复述内容 
+                                <button type="button" onclick="startVoiceInput('retellingInput', 'readMicStatus')" style="margin-left: 10px; padding: 5px 10px; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer;">🎤 语音输入</button>
+                                <span id="readMicStatus" style="margin-left: 10px; font-size: 0.85rem; color: #666;"></span>
+                            </label>
+                            <textarea id="retellingInput" placeholder="用英语复述视频内容..."></textarea>
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="processRetelling()">评估复述</button>
+                        <div class="result-box" id="readingResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="writing">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon writing-icon">✍️</div>
+                        <h3>写作辅导</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>作文内容</label>
+                        <textarea id="writingInput" style="min-height: 150px;" placeholder="输入你的作文..."></textarea>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-primary" onclick="processWriting(false)">立即评估</button>
+                        <button class="btn btn-secondary" onclick="processWriting(true)">生成修改稿</button>
+                    </div>
+                    <div class="result-box" id="writingResult"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="audio">
+            <div class="grid">
+                <div class="audio-card">
+                    <div class="audio-card-header">
+                        <div class="audio-card-icon upload-icon">📤</div>
+                        <h3>语音上传与识别</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>上传音频文件</label>
+                        <div class="upload-area" id="uploadArea" onclick="document.getElementById('audioFileInput').click()">
+                            <p style="font-size: 2rem; margin-bottom: 0.5rem;">🎤</p>
+                            <p>点击或拖拽音频文件到此处</p>
+                            <p style="font-size: 0.8rem; color: var(--text-light); margin-top: 0.5rem;">支持 MP3, WAV, M4A, OGG, FLAC 格式</p>
+                        </div>
+                        <input type="file" id="audioFileInput" accept="audio/*" style="display: none;" onchange="handleAudioUpload(event)">
+                    </div>
+                    <div id="uploadResult" class="result-box"></div>
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <label>识别结果（语音转文字）</label>
+                        <textarea id="asrResult" placeholder="上传音频后自动识别..." style="min-height: 80px;"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="processASR()" id="asrBtn" style="display: none;">开始识别</button>
+                </div>
+                
+                <div class="audio-card">
+                    <div class="audio-card-header">
+                        <div class="audio-card-icon tts-icon">🔊</div>
+                        <h3>AI语音生成</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>选择音色</label>
+                        <div class="voice-selector">
+                            <div class="voice-option selected" data-value="female_gentle" onclick="selectVoice(this)">
+                                <div style="font-size: 1.5rem;">👩</div>
+                                <div>温柔女声</div>
+                            </div>
+                            <div class="voice-option" data-value="female_young" onclick="selectVoice(this)">
+                                <div style="font-size: 1.5rem;">👧</div>
+                                <div>清新女声</div>
+                            </div>
+                            <div class="voice-option" data-value="male_warm" onclick="selectVoice(this)">
+                                <div style="font-size: 1.5rem;">👨</div>
+                                <div>温暖男声</div>
+                            </div>
+                            <div class="voice-option" data-value="male_deep" onclick="selectVoice(this)">
+                                <div style="font-size: 1.5rem;">🧔</div>
+                                <div>低沉男声</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="params-row">
+                        <div class="form-group">
+                            <label>语速 (0.5-2.0)</label>
+                            <input type="number" id="ttsSpeed" value="1.0" min="0.5" max="2.0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label>音调 (0.5-2.0)</label>
+                            <input type="number" id="ttsPitch" value="1.0" min="0.5" max="2.0" step="0.1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>输入文本</label>
+                        <textarea id="ttsInput" placeholder="输入要转换成语音的文本..." style="min-height: 100px;"></textarea>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="generateTTS()">🎤 生成语音</button>
+                    <div id="ttsPlayer" class="audio-player" style="display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span>语音播放</span>
+                            <span class="status-badge status-success">已生成</span>
+                        </div>
+                        <div class="waveform">
+                            <div class="wave-bar" style="animation-delay: 0s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.1s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.2s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.3s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.4s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.5s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.6s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.7s;"></div>
+                        </div>
+                        <audio id="ttsAudioPlayer" controls style="width: 100%;"></audio>
+                    </div>
+                </div>
+                
+                <div class="audio-card">
+                    <div class="audio-card-header">
+                        <div class="audio-card-icon broadcast-icon">📢</div>
+                        <h3>AI播报制作</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>播报类型</label>
+                        <div class="broadcast-type-selector">
+                            <div class="broadcast-type active" data-value="news" onclick="selectBroadcastType(this)">📰 新闻播报</div>
+                            <div class="broadcast-type" data-value="story" onclick="selectBroadcastType(this)">📖 睡前故事</div>
+                            <div class="broadcast-type" data-value="announcement" onclick="selectBroadcastType(this)">📢 通知公告</div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>播报内容</label>
+                        <textarea id="broadcastInput" placeholder="输入播报内容..." style="min-height: 100px;"></textarea>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="generateBroadcast()">📢 生成播报</button>
+                    <div id="broadcastPlayer" class="audio-player" style="display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span>播报播放</span>
+                            <span class="status-badge status-success">已生成</span>
+                        </div>
+                        <div class="waveform">
+                            <div class="wave-bar" style="animation-delay: 0s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.1s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.2s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.3s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.4s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.5s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.6s;"></div>
+                            <div class="wave-bar" style="animation-delay: 0.7s;"></div>
+                        </div>
+                        <audio id="broadcastAudioPlayer" controls style="width: 100%;"></audio>
+                    </div>
+                </div>
+                
+                <div class="audio-card">
+                    <div class="audio-card-header">
+                        <div class="audio-card-icon clone-icon">🎭</div>
+                        <h3>语音历史记录</h3>
+                        <button class="btn btn-secondary" onclick="loadAudioHistory()" style="margin-left: auto; padding: 0.5rem 1rem;">🔄 刷新</button>
+                    </div>
+                    <div class="audio-history" id="audioHistory">
+                        <p style="text-align: center; color: var(--text-light); padding: 2rem;">暂无语音记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="test">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>测试记录</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>测试类型</label>
+                        <select id="testType">
+                            <option value="pre_test">前测</option>
+                            <option value="post_test">后测</option>
+                        </select>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;">
+                        <div class="form-group">
+                            <label>听力</label>
+                            <input type="number" id="listeningScore" placeholder="0-100" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>口语</label>
+                            <input type="number" id="speakingScore" placeholder="0-100" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>阅读</label>
+                            <input type="number" id="readingScore" placeholder="0-100" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>写作</label>
+                            <input type="number" id="writingScore" placeholder="0-100" min="0" max="100">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="recordTest()">记录成绩</button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3>问卷调查</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>学习兴趣 (1-5)</label>
+                        <input type="number" id="interest" min="1" max="5" value="3">
+                    </div>
+                    <div class="form-group">
+                        <label>学习满意度 (1-5)</label>
+                        <input type="number" id="satisfaction" min="1" max="5" value="3">
+                    </div>
+                    <div class="form-group">
+                        <label>技术接受度 (1-5)</label>
+                        <input type="number" id="techAcceptance" min="1" max="5" value="3">
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="submitQuestionnaire()">提交问卷</button>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <h3>导出研究数据</h3>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="exportData('research')">导出原始数据</button>
+                    <button class="btn btn-secondary" onclick="exportData('spss')">导出SPSS格式</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentStudentId = '';
+        
+        async function registerAndStart() {
+            const studentId = document.getElementById('studentId').value;
+            const name = document.getElementById('studentNameInput').value;
+            const group = document.getElementById('studentGroupSelect').value;
+            const classId = document.getElementById('classId').value;
+            
+            if (!studentId || !name || !group) {
+                alert('请填写完整信息');
+                return;
+            }
+            
+            currentStudentId = studentId;
+            
+            await fetch('/api/student/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({student_id: studentId, name, group, class_id: classId})
+            });
+            
+            await fetch('/api/session/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({student_id: studentId})
+            });
+            
+            document.getElementById('studentInfo').style.display = 'flex';
+            document.getElementById('studentName').textContent = name;
+            const badge = document.getElementById('studentGroup');
+            badge.textContent = group === 'experiment' ? '实验组' : '对照组';
+            badge.className = 'badge ' + (group === 'experiment' ? 'badge-experiment' : 'badge-control');
+            
+            loadScenarios();
+            loadVideos();
+        }
+        
+        async function importStudents() {
+            if (!confirm('确定要从Excel导入学生名单吗？这将导入七年级和八年级所有学生。')) {
+                return;
+            }
+            
+            try {
+                const result = await fetch('/api/students/import', {
+                    method: 'POST'
+                });
+                const data = await result.json();
+                
+                if (data.status === 'success') {
+                    let html = `<strong>导入成功！</strong><br>`;
+                    html += `总人数: ${data.total_imported}<br>`;
+                    html += `实验组: ${data.experiment_count} | 对照组: ${data.control_count}<br>`;
+                    html += `<hr style="margin: 0.5rem 0;">`;
+                    html += `<strong>示例学生:</strong><br>`;
+                    data.sample.forEach(s => {
+                        html += `${s.name} - ${s.class_id} - ${s.group === 'experiment' ? '实验组' : '对照组'}<br>`;
+                    });
+                    document.getElementById('importResult').innerHTML = html;
+                    document.getElementById('importResult').style.display = 'block';
+                } else {
+                    alert('导入失败: ' + data.message);
+                }
+            } catch(e) {
+                alert('导入失败: ' + e);
+            }
+        }
+        
+        async function endSession() {
+            await fetch('/api/session/end', {method: 'POST'});
+            document.getElementById('studentInfo').style.display = 'none';
+            currentStudentId = '';
+        }
+        
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+        
+        async function processDictation() {
+            const ref = document.getElementById('dictationRef').value;
+            const input = document.getElementById('dictationInput').value;
+            
+            const result = await fetch('/api/dictation', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({recognized_text: input, reference_text: ref})
+            });
+            
+            const data = await result.json();
+            
+            let html = `<div class="score">${data.accuracy_rate.toFixed(1)}%</div>`;
+            if (data.errors && data.errors.length > 0) {
+                html += '<ul class="feedback-list">';
+                data.errors.forEach(e => {
+                    html += `<li>位置${e.position}: 期望"${e.expected}", 实际"${e.got}"</li>`;
+                });
+                html += '</ul>';
+            }
+            
+            document.getElementById('dictationResult').innerHTML = html;
+            document.getElementById('dictationResult').classList.add('show');
+        }
+        
+        let recognition = null;
+        let isRecording = false;
+        
+        function startVoiceInput(targetId, statusId) {
+            const targetInput = document.getElementById(targetId);
+            const statusSpan = document.getElementById(statusId);
+            
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('您的浏览器不支持语音识别功能。请使用Chrome浏览器。');
+                return;
+            }
+            
+            if (isRecording) {
+                if (recognition) {
+                    recognition.stop();
+                }
+                return;
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            
+            isRecording = true;
+            statusSpan.textContent = '🎙️ 正在录音...';
+            statusSpan.style.color = '#ef4444';
+            
+            recognition.onresult = function(event) {
+                let finalTranscript = '';
+                let interimTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+                
+                if (finalTranscript) {
+                    targetInput.value = targetInput.value ? targetInput.value + ' ' + finalTranscript : finalTranscript;
+                }
+            };
+            
+            recognition.onerror = function(event) {
+                isRecording = false;
+                statusSpan.textContent = '';
+                console.error('语音识别错误:', event.error);
+            };
+            
+            recognition.onend = function() {
+                isRecording = false;
+                statusSpan.textContent = '';
+            };
+            
+            recognition.start();
+        }
+        
+        async function loadScenarios() {
+            const result = await fetch('/api/speaking/scenarios');
+            const scenarios = await result.json();
+            
+            const select = document.getElementById('scenarioSelect');
+            select.innerHTML = '<option value="">请选择场景...</option>';
+            scenarios.forEach(s => {
+                select.innerHTML += `<option value="${s.id}">${s.title} (${s.difficulty})</option>`;
+            });
+        }
+        
+        function loadScenario() {
+            const select = document.getElementById('scenarioSelect');
+            document.getElementById('scenarioInfo').style.display = select.value ? 'block' : 'none';
+            if (select.value) {
+                const option = select.options[select.selectedIndex];
+                document.getElementById('scenarioDesc').textContent = option.text;
+            }
+        }
+        
+        async function processSpeaking() {
+            const scenarioId = document.getElementById('scenarioSelect').value;
+            const text = document.getElementById('speakingInput').value;
+            
+            const result = await fetch('/api/speaking', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({scenario_id: scenarioId, text})
+            });
+            
+            const data = await result.json();
+            
+            let html = `<div class="score">${data.pronunciation_score.toFixed(1)} 
+                <span class="score-badge score-${data.level.charAt(0).toLowerCase()}">${data.level}</span></div>`;
+            html += '<ul class="feedback-list">';
+            data.feedback.forEach(f => {
+                html += `<li>${f}</li>`;
+            });
+            html += '</ul>';
+            
+            document.getElementById('speakingResult').innerHTML = html;
+            document.getElementById('speakingResult').classList.add('show');
+        }
+        
+        let videosData = [];
+        
+        async function loadVideos() {
+            const result = await fetch('/api/reading/videos');
+            videosData = await result.json();
+            
+            const select = document.getElementById('videoSelect');
+            select.innerHTML = '<option value="">请选择视频...</option>';
+            videosData.forEach(v => {
+                select.innerHTML += `<option value="${v.id}" data-title="${v.title}" data-desc="${v.description}" data-url="${v.video_url || ''}">${v.title}</option>`;
+            });
+        }
+        
+        async function loadVideo() {
+            const select = document.getElementById('videoSelect');
+            const videoId = select.value;
+            
+            if (!videoId) {
+                document.getElementById('videoInfo').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('videoInfo').style.display = 'block';
+            
+            const option = select.options[select.selectedIndex];
+            
+            document.getElementById('videoTitle').textContent = option.textContent;
+            document.getElementById('videoDesc').textContent = option.getAttribute('data-desc') || '';
+            
+            document.getElementById('videoTranscript').textContent = '正在加载字幕...';
+            
+            const result = await fetch('/api/reading/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_id: videoId})
+            });
+            
+            const data = await result.json();
+            if (data.video && data.video.transcript) {
+                document.getElementById('videoTranscript').textContent = data.video.transcript;
+            }
+        }
+        
+        async function processRetelling() {
+            const videoId = document.getElementById('videoSelect').value;
+            const retelling = document.getElementById('retellingInput').value;
+            
+            await fetch('/api/reading/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_id: videoId})
+            });
+            
+            const result = await fetch('/api/reading/retelling', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_id: videoId, retelling})
+            });
+            
+            const data = await result.json();
+            
+            let html = `<div class="score">${data.retelling_score.toFixed(1)}</div>`;
+            html += `<p style="margin: 0.5rem 0;">完整性: ${data.completeness.toFixed(1)}% | 准确度: ${data.accuracy.toFixed(1)}%</p>`;
+            html += '<ul class="feedback-list">';
+            data.feedback.forEach(f => {
+                html += `<li>${f}</li>`;
+            });
+            html += '</ul>';
+            
+            document.getElementById('readingResult').innerHTML = html;
+            document.getElementById('readingResult').classList.add('show');
+        }
+        
+        async function processWriting(generateRevision) {
+            const essay = document.getElementById('writingInput').value;
+            
+            const result = await fetch('/api/writing', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({essay, generate_revision: generateRevision})
+            });
+            
+            const data = await result.json();
+            
+            let html = `<div class="score">${data.overall_score.toFixed(1)} 
+                <span class="score-badge score-${data.level.charAt(0).toLowerCase()}">${data.level}</span></div>`;
+            html += `<p style="margin: 0.5rem 0;">
+                结构: ${data.structure_score.toFixed(1)} | 
+                语言: ${data.language_score.toFixed(1)} | 
+                逻辑: ${data.logic_score.toFixed(1)}</p>`;
+            html += '<p><strong>优点:</strong></p><ul class="feedback-list">';
+            data.strengths.forEach(s => {
+                html += `<li>${s}</li>`;
+            });
+            html += '</ul>';
+            html += '<p><strong>改进建议:</strong></p><ul class="feedback-list">';
+            data.improvement_areas.forEach(a => {
+                html += `<li>${a}</li>`;
+            });
+            html += '</ul>';
+            
+            if (data.revision) {
+                html += `<details style="margin-top: 1rem;"><summary>查看修改稿</summary>
+                    <pre style="white-space: pre-wrap; padding: 0.5rem; background: var(--bg); border-radius: 4px;">${data.revision}</pre></details>`;
+            }
+            
+            document.getElementById('writingResult').innerHTML = html;
+            document.getElementById('writingResult').classList.add('show');
+        }
+        
+        async function recordTest() {
+            if (!currentStudentId) {
+                alert('请先注册学生');
+                return;
+            }
+            
+            const scores = {
+                listening: parseFloat(document.getElementById('listeningScore').value) || 0,
+                speaking: parseFloat(document.getElementById('speakingScore').value) || 0,
+                reading: parseFloat(document.getElementById('readingScore').value) || 0,
+                writing: parseFloat(document.getElementById('writingScore').value) || 0
+            };
+            
+            await fetch('/api/test/record', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    student_id: currentStudentId,
+                    test_type: document.getElementById('testType').value,
+                    scores
+                })
+            });
+            
+            alert('成绩记录成功');
+        }
+        
+        async function submitQuestionnaire() {
+            if (!currentStudentId) {
+                alert('请先注册学生');
+                return;
+            }
+            
+            await fetch('/api/questionnaire', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    student_id: currentStudentId,
+                    responses: {
+                        interest: parseInt(document.getElementById('interest').value),
+                        satisfaction: parseInt(document.getElementById('satisfaction').value),
+                        tech_acceptance: parseInt(document.getElementById('techAcceptance').value)
+                    }
+                })
+            });
+            
+            alert('问卷提交成功');
+        }
+        
+        async function exportData(type) {
+            const result = await fetch('/api/export', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({type})
+            });
+            
+            const data = await result.json();
+            alert(`数据已导出到: ${data.filepath}`);
+        }
+        
+        window.onload = function() {
+            loadScenarios();
+            loadVideos();
+            setupUploadArea();
+        };
+        
+        let currentAudioFile = null;
+        let selectedVoice = 'female_gentle';
+        let selectedBroadcastType = 'news';
+        
+        function setupUploadArea() {
+            const uploadArea = document.getElementById('uploadArea');
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleAudioFile(files[0]);
+                }
+            });
+        }
+        
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                handleAudioFile(file);
+            }
+        }
+        
+        function handleAudioFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const uploadResult = document.getElementById('uploadResult');
+            uploadResult.innerHTML = '<p style="color: var(--text-light);">正在上传...</p>';
+            uploadResult.classList.add('show');
+            
+            fetch('/api/audio/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentAudioFile = data;
+                    uploadResult.innerHTML = `
+                        <p><strong>上传成功！</strong></p>
+                        <p>文件名: ${data.filename}</p>
+                        <p>大小: ${(data.size / 1024).toFixed(2)} KB</p>
+                    `;
+                    document.getElementById('asrBtn').style.display = 'inline-block';
+                } else {
+                    uploadResult.innerHTML = `<p style="color: var(--danger);">上传失败: ${data.message}</p>`;
+                }
+            })
+            .catch(err => {
+                uploadResult.innerHTML = `<p style="color: var(--danger);">上传失败: ${err}</p>`;
+            });
+        }
+        
+        function processASR() {
+            if (!currentAudioFile) {
+                alert('请先上传音频文件');
+                return;
+            }
+            
+            const btn = document.getElementById('asrBtn');
+            btn.disabled = true;
+            btn.textContent = '识别中...';
+            
+            fetch('/api/audio/asr', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filepath: currentAudioFile.filepath})
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    document.getElementById('asrResult').value = data.text;
+                } else {
+                    alert('识别失败: ' + data.message);
+                }
+                btn.disabled = false;
+                btn.textContent = '开始识别';
+            })
+            .catch(err => {
+                alert('识别失败: ' + err);
+                btn.disabled = false;
+                btn.textContent = '开始识别';
+            });
+        }
+        
+        function selectVoice(element) {
+            document.querySelectorAll('.voice-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedVoice = element.dataset.value;
+        }
+        
+        function selectBroadcastType(element) {
+            document.querySelectorAll('.broadcast-type').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            selectedBroadcastType = element.dataset.value;
+        }
+        
+        function generateTTS() {
+            const text = document.getElementById('ttsInput').value.trim();
+            if (!text) {
+                alert('请输入要转换的文本');
+                return;
+            }
+            
+            const speed = parseFloat(document.getElementById('ttsSpeed').value) || 1.0;
+            const pitch = parseFloat(document.getElementById('ttsPitch').value) || 1.0;
+            
+            fetch('/api/audio/tts', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    text: text,
+                    voice_type: selectedVoice,
+                    speed: speed,
+                    pitch: pitch
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const player = document.getElementById('ttsPlayer');
+                    player.style.display = 'block';
+                    document.getElementById('ttsAudioPlayer').src = data.audio_url;
+                    loadAudioHistory();
+                } else {
+                    alert('生成失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('生成失败: ' + err);
+            });
+        }
+        
+        function generateBroadcast() {
+            const content = document.getElementById('broadcastInput').value.trim();
+            if (!content) {
+                alert('请输入播报内容');
+                return;
+            }
+            
+            fetch('/api/audio/broadcast', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    content: content,
+                    voice_type: selectedVoice,
+                    type: selectedBroadcastType
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const player = document.getElementById('broadcastPlayer');
+                    player.style.display = 'block';
+                    document.getElementById('broadcastAudioPlayer').src = data.audio_url;
+                    loadAudioHistory();
+                } else {
+                    alert('生成失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('生成失败: ' + err);
+            });
+        }
+        
+        function loadAudioHistory() {
+            fetch('/api/audio/list')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success' && data.files.length > 0) {
+                    const container = document.getElementById('audioHistory');
+                    container.innerHTML = data.files.map(f => `
+                        <div class="audio-item">
+                            <div>
+                                <strong>${f.filename}</strong>
+                                <br><small style="color: var(--text-light);">${(f.size / 1024).toFixed(2)} KB</small>
+                            </div>
+                            <div class="audio-controls">
+                                <button class="btn-icon btn-play" onclick="playAudio('${f.url}')">▶️</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            })
+            .catch(err => {
+                console.error('加载历史记录失败:', err);
+            });
+        }
+        
+        function playAudio(url) {
+            const audio = new Audio(url);
+            audio.play();
+        }
+    </script>
+</body>
+</html>

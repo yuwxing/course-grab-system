@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师自主抢课系统</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .header h1 { font-size: 1.5rem; font-weight: 600; }
+        .header p { opacity: 0.9; margin-top: 0.25rem; font-size: 0.9rem; }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .token-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .teacher-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .info-label { font-size: 0.85rem; color: var(--text-muted); }
+        .info-value { font-size: 1rem; font-weight: 500; }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.95rem;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab:hover { color: var(--primary); }
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .grade-btn {
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--card);
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .grade-btn:hover { border-color: var(--primary); transform: translateY(-2px); }
+        .grade-btn.selected {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.08);
+        }
+
+        .grade-btn .grade-name { font-weight: 600; font-size: 1rem; }
+        .grade-btn .grade-count { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+        .timetable {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            padding: 0.6rem 0.5rem;
+            text-align: center;
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .slot {
+            cursor: pointer;
+            transition: all 0.15s;
+            min-width: 60px;
+            font-size: 0.8rem;
+        }
+
+        .slot:hover:not(.occupied) { background: rgba(37, 99, 235, 0.1); }
+        .slot.selected {
+            background: var(--primary) !important;
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .slot.occupied {
+            background: #fee2e2;
+            color: var(--danger);
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        .slot.available {
+            background: #f0fdf4;
+            color: var(--success);
+        }
+
+        .slot.token-2 { background: #fef3c7; color: #b45309; }
+        .slot.token-3 { background: #fce7f3; color: #be185d; }
+        .slot.token-6 { background: #e0e7ff; color: #4338ca; }
+
+        .slot-info {
+            font-size: 0.7rem;
+            display: block;
+            margin-top: 0.2rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .selected-info {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .selected-count { font-weight: 600; color: var(--primary); }
+        .total-cost { font-weight: 600; color: #b45309; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .modal-body { margin-bottom: 1.5rem; }
+
+        .conflict-item {
+            padding: 0.75rem;
+            background: #fef2f2;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            border-left: 3px solid var(--danger);
+        }
+
+        .conflict-title { font-weight: 600; color: var(--danger); margin-bottom: 0.25rem; }
+        .conflict-desc { font-size: 0.85rem; color: var(--text-muted); }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        .status-tag {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-pending { background: #fef3c7; color: #b45309; }
+        .status-success { background: #d1fae5; color: #047857; }
+        .status-conflict { background: #fee2e2; color: #b91c1c; }
+
+        .notice {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .notice-title {
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .notice-content {
+            font-size: 0.9rem;
+            color: #1e3a8a;
+            line-height: 1.6;
+        }
+
+        .rules-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .rules-list li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .rules-list li:last-child { border-bottom: none; }
+
+        .rule-num {
+            background: var(--primary);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .rule-text { font-size: 0.9rem; line-height: 1.5; }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .抢课中 { animation: pulse 1.5s infinite; }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .card { padding: 1rem; }
+            .tabs { overflow-x: auto; }
+            .action-bar { flex-direction: column; gap: 1rem; }
+            .selected-info { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📚 教师自主抢课系统</h1>
+        <p>选择时段 · 支付Token · 自主抢课</p>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">👨‍🏫 教师信息</span>
+                <div class="token-badge">
+                    💰 当前Token: <span id="currentToken">120</span>
+                </div>
+            </div>
+            <div class="teacher-info">
+                <div class="info-item">
+                    <span class="info-label">教师姓名</span>
+                    <span class="info-value" id="teacherName">张老师</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">任教科目</span>
+                    <span class="info-value" id="subject">数学</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">任教年级</span>
+                    <span class="info-value" id="grade">高一</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">分配课时</span>
+                    <span class="info-value" id="assignedHours">12节/周</span>
+                </div>
+            </div>
+            <div style="margin-top: 1rem;">
+                <button class="btn btn-outline" onclick="showTeacherSelect()">👤 切换教师</button>
+            </div>
+        </div>
+
+        <div class="notice">
+            <div class="notice-title">📢 抢课规则说明</div>
+            <div class="notice-content">
+                第2节 <strong>30 Token</strong> · 第3节 <strong>60 Token</strong> · 第6节 <strong>20 Token</strong> · 其他时段 <strong>10 Token</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('grab')">🎯 抢课</button>
+                <button class="tab" onclick="switchTab('my')">📋 我的课表</button>
+                <button class="tab" onclick="switchTab('rules')">📜 抢课规则</button>
+            </div>
+
+            <div class="tab-content active" id="grab">
+                <div class="grade-grid">
+                    <div class="grade-btn selected" data-grade="grade10" onclick="selectGrade(this)">
+                        <div class="grade-name">高一</div>
+                        <div class="grade-count">1-20班</div>
+                    </div>
+                    <div class="grade-btn" data-grade="grade11" onclick="selectGrade(this)">
+                        <div class="grade-name">高二</div>
+                        <div class="grade-count">1-20班</div>
+                    </div>
+                    <div class="grade-btn" data-grade="grade12" onclick="selectGrade(this)">
+                        <div class="grade-name">高三</div>
+                        <div class="grade-count">1-20班</div>
+                    </div>
+                    <div class="grade-btn" data-grade="grade7" onclick="selectGrade(this)">
+                        <div class="grade-name">初一</div>
+                        <div class="grade-count">1-20班</div>
+                    </div>
+                    <div class="grade-btn" data-grade="grade8" onclick="selectGrade(this)">
+                        <div class="grade-name">初二</div>
+                        <div class="grade-count">1-20班</div>
+                    </div>
+                    <div class="grade-btn" data-grade="grade9" onclick="selectGrade(this)">
+                        <div class="grade-name">初三</div>
+                        <div class="grade-count">1-20班</div>
+                    </div>
+                </div>
+
+                <div class="timetable">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>时段</th>
+                                <th>周一</th>
+                                <th>周二</th>
+                                <th>周三</th>
+                                <th>周四</th>
+                                <th>周五</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timetableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="action-bar">
+                    <div class="selected-info">
+                        <span>已选: <span class="selected-count" id="selectedCount">0</span> 节</span>
+                        <span>总消耗: <span class="total-cost" id="totalCost">0</span> Token</span>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button class="btn btn-outline" onclick="clearSelection()">🗑️ 清空选择</button>
+                        <button class="btn btn-primary" onclick="submitGrab()">✅ 确认抢课</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="my">
+                <div class="timetable">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>时段</th>
+                                <th>周一</th>
+                                <th>周二</th>
+                                <th>周三</th>
+                                <th>周四</th>
+                                <th>周五</th>
+                            </tr>
+                        </thead>
+                        <tbody id="myTimetableBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="action-bar">
+                    <div class="selected-info">
+                        <span>已抢课程: <span class="selected-count" id="grabbedCount">0</span> 节</span>
+                        <span>剩余Token: <span class="total-cost" id="remainingToken">120</span></span>
+                    </div>
+                    <button class="btn btn-outline" onclick="exportTimetable()">📥 导出课表</button>
+                </div>
+            </div>
+
+            <div class="tab-content" id="rules">
+                <ul class="rules-list">
+                    <li>
+                        <span class="rule-num">1</span>
+                        <span class="rule-text">教师需先在"任课安排表"中查看分配的课时任务，确认后方可进入抢课环节。</span>
+                    </li>
+                    <li>
+                        <span class="rule-num">2</span>
+                        <span class="rule-text">抢课使用Token货币系统：第2节30 Token/节，第3节60 Token/节，第6节20 Token/节，其他时段10 Token/节。</span>
+                    </li>
+                    <li>
+                        <span class="rule-num">3</span>
+                        <span class="rule-text">每位教师初始拥有100 Token，用于竞抢优质时段。Token不足时无法选择高价值时段。</span>
+                    </li>
+                    <li>
+                        <span class="rule-num">4</span>
+                        <span class="rule-text">系统自动检测冲突：同一教师在同一时段只能教授一个班级，系统会阻止冲突选择。</span>
+                    </li>
+                    <li>
+                        <span class="rule-num">5</span>
+                        <span class="rule-text">班级课时上限：每个班级每周每门科目不超过2节课，避免同一老师连续授课。</span>
+                    </li>
+                    <li>
+                        <span class="rule-num">6</span>
+                        <span class="rule-text">每日每班限课：每天每个班级最多6节课，保证学生注意力。</span>
+                    </li>
+                    <li>
+                        <span class="rule-num">7</span>
+                        <span class="rule-text">抢课成功后，系统生成最终课表，教师可导出保存。</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="teacherModal">
+        <div class="modal">
+            <div class="modal-title">👨‍🏫 选择教师</div>
+            <div class="modal-body">
+                <div class="grade-grid" id="teacherList">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal('teacherModal')">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="conflictModal">
+        <div class="modal">
+            <div class="modal-title">⚠️ 冲突检测</div>
+            <div class="modal-body" id="conflictList">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal('conflictModal')">返回修改</button>
+                <button class="btn btn-primary" onclick="forceSubmit()">强制提交</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="successModal">
+        <div class="modal">
+            <div class="modal-title">🎉 抢课成功</div>
+            <div class="modal-body" style="text-align: center;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+                <p style="font-size: 1.1rem; margin-bottom: 0.5rem;">恭喜！抢课成功完成</p>
+                <p style="color: var(--text-muted);">消耗Token: <strong id="successToken">0</strong></p>
+                <p style="color: var(--text-muted);">剩余Token: <strong id="successRemaining">0</strong></p>
+            </div>
+            <div class="modal-actions" style="justify-content: center;">
+                <button class="btn btn-primary" onclick="closeModal('successModal'); switchTab('my');">查看我的课表</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const periods = [
+            { name: '第1节', time: '08:00-08:45', token: 10 },
+            { name: '第2节', time: '08:55-09:40', token: 30 },
+            { name: '第3节', time: '10:00-10:45', token: 60 },
+            { name: '第4节', time: '10:55-11:40', token: 10 },
+            { name: '第5节', time: '14:00-14:45', token: 10 },
+            { name: '第6节', time: '14:55-15:40', token: 20 },
+            { name: '第7节', time: '15:50-16:35', token: 10 },
+            { name: '第8节', time: '16:45-17:30', token: 10 }
+        ];
+
+        const days = ['周一', '周二', '周三', '周四', '周五'];
+
+        let currentGrade = 'grade10';
+        let selectedSlots = [];
+        let myTimetable = [];
+        let currentToken = 120;
+        let teacherData = {
+            name: '张老师',
+            subject: '数学',
+            grade: '高一',
+            assignedHours: 12
+        };
+
+        const teachers = [
+            { name: '张老师', subject: '数学', grade: '高一', token: 120 },
+            { name: '李老师', subject: '语文', grade: '高一', token: 100 },
+            { name: '王老师', subject: '英语', grade: '高二', token: 150 },
+            { name: '刘老师', subject: '物理', grade: '高三', token: 80 },
+            { name: '陈老师', subject: '化学', grade: '高一', token: 110 },
+            { name: '杨老师', subject: '生物', grade: '高二', token: 90 },
+            { name: '赵老师', subject: '历史', grade: '初三', token: 130 },
+            { name: '周老师', subject: '地理', grade: '初二', token: 100 }
+        ];
+
+        function initTimetable() {
+            renderTimetable('timetableBody', false);
+            renderTimetable('myTimetableBody', true);
+            updateStats();
+        }
+
+        function renderTimetable(bodyId, isMyTable) {
+            const tbody = document.getElementById(bodyId);
+            tbody.innerHTML = '';
+
+            periods.forEach((period, pIndex) => {
+                const tr = document.createElement('tr');
+                
+                const tdPeriod = document.createElement('td');
+                tdPeriod.innerHTML = `<strong>${period.name}</strong><br><span style="font-size:0.7rem;color:#64748b">${period.time}</span><br><span style="font-size:0.7rem;color:#f59e0b">${period.token}T</span>`;
+                tr.appendChild(tdPeriod);
+
+                days.forEach((day, dIndex) => {
+                    const td = document.createElement('td');
+                    const slotKey = `${currentGrade}-${pIndex}-${dIndex}`;
+                    const isOccupied = isMyTable ? !myTimetable.includes(slotKey) : Math.random() < 0.3;
+                    const isSelected = selectedSlots.includes(slotKey);
+
+                    td.className = `slot ${isOccupied ? 'occupied' : 'available'} ${isSelected ? 'selected' : ''}`;
+                    
+                    if (!isOccupied) {
+                        td.onclick = () => toggleSlot(slotKey, pIndex);
+                        td.innerHTML = `<strong>可选</strong><span class="slot-info">${period.token} Token</span>`;
+                    } else {
+                        td.innerHTML = `<strong>已占</strong><span class="slot-info">已被抢</span>`;
+                    }
+
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleSlot(slotKey, periodIndex) {
+            const index = selectedSlots.indexOf(slotKey);
+            if (index > -1) {
+                selectedSlots.splice(index, 1);
+            } else {
+                const cost = calculateCost(periodIndex);
+                const totalCost = selectedSlots.reduce((sum, key) => {
+                    const pIdx = parseInt(key.split('-')[1]);
+                    return sum + periods[pIdx].token;
+                }, 0);
+                
+                if (totalCost + cost > currentToken) {
+                    alert('Token不足！请减少选择或选择更便宜的时段');
+                    return;
+                }
+                selectedSlots.push(slotKey);
+            }
+            renderTimetable('timetableBody', false);
+            updateStats();
+        }
+
+        function calculateCost(periodIndex) {
+            return periods[periodIndex].token;
+        }
+
+        function updateStats() {
+            const totalCost = selectedSlots.reduce((sum, key) => {
+                const pIndex = parseInt(key.split('-')[1]);
+                return sum + periods[pIndex].token;
+            }, 0);
+
+            document.getElementById('selectedCount').textContent = selectedSlots.length;
+            document.getElementById('totalCost').textContent = totalCost;
+            document.getElementById('grabbedCount').textContent = myTimetable.length;
+            document.getElementById('remainingToken').textContent = currentToken - totalCost;
+        }
+
+        function clearSelection() {
+            selectedSlots = [];
+            renderTimetable('timetableBody', false);
+            updateStats();
+        }
+
+        function submitGrab() {
+            if (selectedSlots.length === 0) {
+                alert('请至少选择一个时段');
+                return;
+            }
+
+            const conflicts = checkConflicts();
+            if (conflicts.length > 0) {
+                showConflicts(conflicts);
+                return;
+            }
+
+            const totalCost = selectedSlots.reduce((sum, key) => {
+                const pIndex = parseInt(key.split('-')[1]);
+                return sum + periods[pIndex].token;
+            }, 0);
+
+            myTimetable = [...myTimetable, ...selectedSlots];
+            currentToken -= totalCost;
+
+            document.getElementById('currentToken').textContent = currentToken;
+            document.getElementById('successToken').textContent = totalCost;
+            document.getElementById('successRemaining').textContent = currentToken;
+
+            selectedSlots = [];
+            showModal('successModal');
+            renderTimetable('timetableBody', false);
+            renderTimetable('myTimetableBody', true);
+            updateStats();
+        }
+
+        function checkConflicts() {
+            const conflicts = [];
+            const gradeSlots = selectedSlots.filter(s => s.startsWith(currentGrade));
+            
+            const dayCount = {};
+            gradeSlots.forEach(slot => {
+                const parts = slot.split('-');
+                const day = parts[2];
+                dayCount[day] = (dayCount[day] || 0) + 1;
+            });
+
+            for (const day in dayCount) {
+                if (dayCount[day] > 6) {
+                    conflicts.push({
+                        title: '班级每日课时超限',
+                        desc: `选择所在年级每天最多6节课，您已选择${dayCount[day]}节`
+                    });
+                }
+            }
+
+            return conflicts;
+        }
+
+        function showConflicts(conflicts) {
+            const list = document.getElementById('conflictList');
+            list.innerHTML = conflicts.map(c => `
+                <div class="conflict-item">
+                    <div class="conflict-title">${c.title}</div>
+                    <div class="conflict-desc">${c.desc}</div>
+                </div>
+            `).join('');
+            showModal('conflictModal');
+        }
+
+        function forceSubmit() {
+            closeModal('conflictModal');
+            submitGrab();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function selectGrade(element) {
+            document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+            element.classList.add('selected');
+            currentGrade = element.dataset.grade;
+            renderTimetable('timetableBody', false);
+        }
+
+        function showTeacherSelect() {
+            const list = document.getElementById('teacherList');
+            list.innerHTML = teachers.map(t => `
+                <div class="grade-btn" onclick="selectTeacher('${t.name}', '${t.subject}', '${t.grade}', ${t.token})">
+                    <div class="grade-name">${t.name}</div>
+                    <div class="grade-count">${t.subject} · ${t.grade}</div>
+                </div>
+            `).join('');
+            showModal('teacherModal');
+        }
+
+        function selectTeacher(name, subject, grade, token) {
+            teacherData = { name, subject, grade, assignedHours: 12 };
+            currentToken = token;
+            
+            document.getElementById('teacherName').textContent = name;
+            document.getElementById('subject').textContent = subject;
+            document.getElementById('grade').textContent = grade;
+            document.getElementById('currentToken').textContent = token;
+            
+            closeModal('teacherModal');
+        }
+
+        function showModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function exportTimetable() {
+            alert('课表导出功能开发中...');
+        }
+
+        initTimetable();
+    </script>
+</body>
+</html>

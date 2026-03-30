@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio.AI - 治愈系AI语音电台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #8b5cf6;
+            --primary-dark: #7c3aed;
+            --accent: #f472b6;
+            --bg-dark: #0f0f1a;
+            --bg-card: #1a1a2e;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            padding: 3rem 0;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, transparent 70%);
+            filter: blur(40px);
+            z-index: -1;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 300;
+            letter-spacing: 0.5rem;
+            background: linear-gradient(135deg, #c4b5fd 0%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            letter-spacing: 0.2rem;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 0.75rem 2rem;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            background: rgba(26, 26, 46, 0.8);
+            color: var(--text-muted);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .tab:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            border-color: transparent;
+            color: white;
+        }
+
+        .content {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(139, 92, 246, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .voice-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .voice-option {
+            padding: 1rem;
+            border: 2px solid rgba(139, 92, 246, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            background: rgba(15, 15, 26, 0.5);
+        }
+
+        .voice-option:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .voice-option.selected {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.2);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .voice-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .voice-name {
+            font-size: 0.9rem;
+            color: var(--text);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 1rem;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 12px;
+            background: rgba(15, 15, 26, 0.5);
+            color: var(--text);
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(15, 15, 26, 0.3);
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .audio-player {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .player-title {
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        audio {
+            width: 100%;
+            height: 40px;
+            border-radius: 20px;
+        }
+
+        audio::-webkit-media-controls-panel {
+            background: rgba(139, 92, 246, 0.2);
+        }
+
+        .result-text {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(15, 15, 26, 0.5);
+            border-radius: 12px;
+            color: var(--text);
+            white-space: pre-wrap;
+        }
+
+        .broadcast-types {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .broadcast-type {
+            flex: 1;
+            min-width: 120px;
+            padding: 1rem;
+            border: 2px solid rgba(139, 92, 246, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            background: rgba(15, 15, 26, 0.5);
+        }
+
+        .broadcast-type:hover {
+            border-color: var(--primary);
+        }
+
+        .broadcast-type.active {
+            border-color: var(--accent);
+            background: rgba(244, 114, 182, 0.2);
+        }
+
+        .params-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .param-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 8px;
+            background: rgba(15, 15, 26, 0.5);
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .param-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .quick-action {
+            padding: 1.5rem;
+            border-radius: 16px;
+            background: rgba(15, 15, 26, 0.5);
+            border: 1px solid rgba(139, 92, 246, 0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .quick-action:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.2);
+        }
+
+        .quick-action-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .quick-action-text {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(139, 92, 246, 0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 3rem 0;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            .voice-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Radio.AI</h1>
+            <p class="subtitle">治愈系AI语音电台 - 用声音温暖心灵</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('tts')">🎤 AI语音生成</button>
+            <button class="tab" onclick="switchTab('broadcast')">📢 AI播报制作</button>
+            <button class="tab" onclick="switchTab('upload')">📤 语音上传识别</button>
+        </div>
+
+        <div class="content">
+            <div class="tab-content active" id="tts">
+                <h2 class="section-title">🎤 AI语音生成</h2>
+                
+                <div class="voice-grid">
+                    <div class="voice-option selected" data-value="female_gentle" onclick="selectVoice(this)">
+                        <div class="voice-icon">👩</div>
+                        <div class="voice-name">温柔女声</div>
+                    </div>
+                    <div class="voice-option" data-value="female_young" onclick="selectVoice(this)">
+                        <div class="voice-icon">👧</div>
+                        <div class="voice-name">清新女声</div>
+                    </div>
+                    <div class="voice-option" data-value="male_warm" onclick="selectVoice(this)">
+                        <div class="voice-icon">👨</div>
+                        <div class="voice-name">温暖男声</div>
+                    </div>
+                    <div class="voice-option" data-value="male_deep" onclick="selectVoice(this)">
+                        <div class="voice-icon">🧔</div>
+                        <div class="voice-name">低沉男声</div>
+                    </div>
+                </div>
+
+                <div class="params-row">
+                    <div class="param-group">
+                        <label>语速 (0.5-2.0)</label>
+                        <input type="number" id="ttsSpeed" value="1.0" min="0.5" max="2.0" step="0.1">
+                    </div>
+                    <div class="param-group">
+                        <label>音调 (0.5-2.0)</label>
+                        <input type="number" id="ttsPitch" value="1.0" min="0.5" max="2.0" step="0.1">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>输入文本</label>
+                    <textarea id="ttsInput" placeholder="请输入要转换成语音的文字..."></textarea>
+                </div>
+
+                <button class="btn btn-primary" onclick="generateTTS()">🎤 生成语音</button>
+
+                <div class="loading" id="ttsLoading">
+                    <div class="spinner"></div>
+                    <p>正在生成语音...</p>
+                </div>
+
+                <div class="audio-player" id="ttsPlayer" style="display: none;">
+                    <div class="player-header">
+                        <span class="player-title">语音播放</span>
+                        <span class="status-badge">已生成</span>
+                    </div>
+                    <audio id="ttsAudio" controls></audio>
+                </div>
+            </div>
+
+            <div class="tab-content" id="broadcast">
+                <h2 class="section-title">📢 AI播报制作</h2>
+
+                <div class="broadcast-types">
+                    <div class="broadcast-type active" data-value="news" onclick="selectBroadcastType(this)">
+                        <div style="font-size: 1.5rem;">📰</div>
+                        <div>新闻播报</div>
+                    </div>
+                    <div class="broadcast-type" data-value="story" onclick="selectBroadcastType(this)">
+                        <div style="font-size: 1.5rem;">📖</div>
+                        <div>睡前故事</div>
+                    </div>
+                    <div class="broadcast-type" data-value="announcement" onclick="selectBroadcastType(this)">
+                        <div style="font-size: 1.5rem;">📢</div>
+                        <div>通知公告</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>播报内容</label>
+                    <textarea id="broadcastInput" placeholder="输入播报内容..."></textarea>
+                </div>
+
+                <button class="btn btn-primary" onclick="generateBroadcast()">📢 生成播报</button>
+
+                <div class="loading" id="broadcastLoading">
+                    <div class="spinner"></div>
+                    <p>正在生成播报...</p>
+                </div>
+
+                <div class="audio-player" id="broadcastPlayer" style="display: none;">
+                    <div class="player-header">
+                        <span class="player-title">播报播放</span>
+                        <span class="status-badge">已生成</span>
+                    </div>
+                    <audio id="broadcastAudio" controls></audio>
+                </div>
+            </div>
+
+            <div class="tab-content" id="upload">
+                <h2 class="section-title">📤 语音上传与识别</h2>
+
+                <div class="form-group">
+                    <label>上传音频文件</label>
+                    <div class="upload-area" onclick="document.getElementById('audioFileInput').click()">
+                        <div class="upload-icon">🎤</div>
+                        <p>点击或拖拽音频文件到此处</p>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem;">支持 MP3, WAV, M4A, OGG, FLAC 格式</p>
+                    </div>
+                    <input type="file" id="audioFileInput" accept="audio/*" onchange="handleAudioUpload(event)">
+                </div>
+
+                <div id="uploadResult" class="result-text" style="display: none;"></div>
+
+                <button class="btn btn-primary" onclick="processASR()" id="asrBtn" style="display: none;">🔍 开始识别</button>
+
+                <div class="loading" id="asrLoading">
+                    <div class="spinner"></div>
+                    <p>正在识别语音...</p>
+                </div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label>识别结果（语音转文字）</label>
+                    <textarea id="asrResult" placeholder="上传音频后点击识别按钮..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <div class="quick-action" onclick="quickAction('music')">
+                <div class="quick-action-icon">🎵</div>
+                <div class="quick-action-text">放松音乐</div>
+            </div>
+            <div class="quick-action" onclick="quickAction('news')">
+                <div class="quick-action-icon">📰</div>
+                <div class="quick-action-text">新闻资讯</div>
+            </div>
+            <div class="quick-action" onclick="quickAction('story')">
+                <div class="quick-action-icon">📖</div>
+                <div class="quick-action-text">睡前故事</div>
+            </div>
+            <div class="quick-action" onclick="quickAction('comedy')">
+                <div class="quick-action-icon">😄</div>
+                <div class="quick-action-text">轻松内容</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Radio.AI - 治愈系AI语音电台 | 用声音温暖心灵</p>
+            <p style="margin-top: 0.5rem;">© 2024 Radio.AI All Rights Reserved</p>
+        </div>
+    </div>
+
+    <script>
+        let selectedVoice = 'female_gentle';
+        let selectedBroadcastType = 'news';
+        let currentAudioFile = null;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function selectVoice(element) {
+            document.querySelectorAll('.voice-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedVoice = element.dataset.value;
+        }
+
+        function selectBroadcastType(element) {
+            document.querySelectorAll('.broadcast-type').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            selectedBroadcastType = element.dataset.value;
+        }
+
+        function generateTTS() {
+            const text = document.getElementById('ttsInput').value.trim();
+            if (!text) {
+                alert('请输入要转换的文本');
+                return;
+            }
+
+            const speed = parseFloat(document.getElementById('ttsSpeed').value) || 1.0;
+            const pitch = parseFloat(document.getElementById('ttsPitch').value) || 1.0;
+
+            document.getElementById('ttsLoading').classList.add('active');
+            document.getElementById('ttsPlayer').style.display = 'none';
+
+            fetch('/api/audio/tts', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    text: text,
+                    voice_type: selectedVoice,
+                    speed: speed,
+                    pitch: pitch
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('ttsLoading').classList.remove('active');
+                if (data.status === 'success') {
+                    const player = document.getElementById('ttsPlayer');
+                    player.style.display = 'block';
+                    document.getElementById('ttsAudio').src = data.audio_url;
+                } else {
+                    alert('生成失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                document.getElementById('ttsLoading').classList.remove('active');
+                alert('生成失败: ' + err);
+            });
+        }
+
+        function generateBroadcast() {
+            const content = document.getElementById('broadcastInput').value.trim();
+            if (!content) {
+                alert('请输入播报内容');
+                return;
+            }
+
+            document.getElementById('broadcastLoading').classList.add('active');
+            document.getElementById('broadcastPlayer').style.display = 'none';
+
+            fetch('/api/audio/broadcast', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    content: content,
+                    voice_type: selectedVoice,
+                    type: selectedBroadcastType
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('broadcastLoading').classList.remove('active');
+                if (data.status === 'success') {
+                    const player = document.getElementById('broadcastPlayer');
+                    player.style.display = 'block';
+                    document.getElementById('broadcastAudio').src = data.audio_url;
+                } else {
+                    alert('生成失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                document.getElementById('broadcastLoading').classList.remove('active');
+                alert('生成失败: ' + err);
+            });
+        }
+
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const resultDiv = document.getElementById('uploadResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>正在上传...</p>';
+
+            fetch('/api/audio/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentAudioFile = data;
+                    resultDiv.innerHTML = `
+                        <p><strong>上传成功！</strong></p>
+                        <p>文件名: ${data.filename}</p>
+                        <p>大小: ${(data.size / 1024).toFixed(2)} KB</p>
+                    `;
+                    document.getElementById('asrBtn').style.display = 'inline-flex';
+                } else {
+                    resultDiv.innerHTML = `<p style="color: #ef4444;">上传失败: ${data.message}</p>`;
+                }
+            })
+            .catch(err => {
+                resultDiv.innerHTML = `<p style="color: #ef4444;">上传失败: ${err}</p>`;
+            });
+        }
+
+        function processASR() {
+            if (!currentAudioFile) {
+                alert('请先上传音频文件');
+                return;
+            }
+
+            document.getElementById('asrLoading').classList.add('active');
+
+            fetch('/api/audio/asr', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filepath: currentAudioFile.filepath})
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('asrLoading').classList.remove('active');
+                if (data.status === 'success') {
+                    document.getElementById('asrResult').value = data.text;
+                } else {
+                    alert('识别失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                document.getElementById('asrLoading').classList.remove('active');
+                alert('识别失败: ' + err);
+            });
+        }
+
+        function quickAction(type) {
+            const content = {
+                'music': '播放一段轻松舒缓的音乐，让身心放松心情。',
+                'news': '欢迎收听今天的新闻简报。首先关注国内新闻...',
+                'story': '今天要给大家讲一个温馨的睡前故事。',
+                'comedy': '给大家带来一段轻松有趣的内容。'
+            };
+
+            document.getElementById('broadcastInput').value = content[type] || '';
+            switchTab('broadcast');
+            document.querySelectorAll('.tab')[1].click();
+        }
+    </script>
+</body>
+</html>
