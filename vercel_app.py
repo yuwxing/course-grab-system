@@ -189,6 +189,6 @@ def get_app():
 app = get_app()
 
 
-def handler(request):
-    """Vercel handler"""
-    return app(request.environ, app.start_response)
+def handler(request, context=None):
+    """Vercel serverless handler"""
+    return app
